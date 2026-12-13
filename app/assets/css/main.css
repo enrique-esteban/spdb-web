@@ -1,0 +1,302 @@
+@import 'tailwindcss';
+
+/*
+ * Runtime theme variables. --accent, --accent-2 and --neon are overwritten per user
+ * by the theme store (see app/stores/theme.ts); the values below are the defaults.
+ */
+:root {
+  --accent: #a855f7;
+  --accent-2: #6d4aff;
+  --neon: #2ad5ff;
+
+  --bg: #07051a;
+  --bg-deep: #030210;
+  --surface: #110b2b;
+  --surface-2: #1a1240;
+  --line: rgb(255 255 255 / 0.08);
+  --ink: #ecebff;
+  --ink-muted: #a7a3c9;
+  --ink-faint: #6f6a96;
+  --gold: #ffd200;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-neon: var(--neon);
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-gold: var(--gold);
+
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace;
+  --font-display: 'Orbitron', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Exo 2', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--bg-deep);
+  }
+
+  body {
+    @apply font-sans text-ink antialiased;
+    min-height: 100dvh;
+    /* Subtle accent-tinted glow at the top, fading into deep night. */
+    background:
+      radial-gradient(1200px 600px at 15% -10%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
+      radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, var(--neon) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3 {
+    @apply font-display tracking-wide;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--neon);
+    outline-offset: 3px;
+    box-shadow: 0 0 12px color-mix(in oklab, var(--neon) 60%, transparent);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+}
+
+@layer components {
+  /* Apple-like frosted glass: used sparingly (header, overlays, a few panels). */
+  .glass {
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--surface-2) 55%, transparent),
+      color-mix(in oklab, var(--surface) 35%, transparent)
+    );
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--line);
+  }
+
+  /* Opaque card surface with a faint top highlight. */
+  .panel {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+  }
+
+  /*
+   * Neon frame: a thin two-tone border (neon → accent, left to right) and a soft glow
+   * whose colour follows the border: neon on the left edge, accent on the right.
+   * Add `.neon-frame--idle` to keep it dim until hover/focus. Idle frames light up
+   * arcade style: a glint sweeps across, a white flash, then the neon snaps on.
+   * When the frame sits inside a link or card that moves on hover, put `.neon-host`
+   * on that (static) wrapper: the frame then lights with the wrapper's hover, so a
+   * frame lifting away from the cursor does not cut the animation and flicker.
+   */
+  .neon-frame {
+    position: relative;
+    isolation: isolate;
+    --neon-strength: 1;
+    box-shadow:
+      calc(-4px * var(--neon-strength)) 0 calc(14px * var(--neon-strength)) calc(-5px * var(--neon-strength)) color-mix(in oklab, var(--neon) 70%, transparent),
+      calc(4px * var(--neon-strength)) 0 calc(14px * var(--neon-strength)) calc(-5px * var(--neon-strength)) color-mix(in oklab, var(--accent) 70%, transparent),
+      0 0 calc(10px * var(--neon-strength)) calc(-3px * var(--neon-strength)) color-mix(in oklab, var(--neon) 30%, transparent);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .neon-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--neon), var(--accent));
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .neon-frame--idle {
+    --neon-strength: 0;
+    /* Fades out on leave; on enter the neon snaps on (see the hover rules). */
+    transition: box-shadow 0.2s ease;
+  }
+
+  .neon-frame--idle::before {
+    opacity: 0.3;
+    transition: opacity 0.2s ease;
+  }
+
+  /* Glint layer: two slanted white stripes, parked off to the right of the box. */
+  .neon-frame--idle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: linear-gradient(
+      110deg,
+      transparent 41%,
+      rgb(255 255 255 / 0.85) 44%,
+      rgb(255 255 255 / 0.85) 46.5%,
+      transparent 47%,
+      transparent 48.5%,
+      rgb(255 255 255 / 0.7) 49.5%,
+      transparent 50.5%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+    background-repeat: no-repeat;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle) {
+    --neon-strength: 1;
+    transition: none;
+    animation: neon-glint-power 0.48s linear;
+  }
+
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle)::before {
+    opacity: 1;
+    transition: none;
+    animation: neon-glint-border 0.48s linear;
+  }
+
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle)::after {
+    animation: neon-glint 0.48s linear;
+  }
+
+  /* Neutral near-black panel (lightly tinted by the accent) used inside neon frames. */
+  .panel-dark {
+    background: color-mix(in oklab, var(--accent) 4%, #141318);
+  }
+
+  /* Pixel headline: wide arcade lettering for section titles, not for long names. */
+  .pixel-title {
+    font-family: var(--font-pixel);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    line-height: 1.6;
+  }
+
+  .neon-text {
+    color: color-mix(in oklab, var(--neon) 35%, white);
+    text-shadow:
+      0 0 4px color-mix(in oklab, var(--neon) 80%, transparent),
+      0 0 14px color-mix(in oklab, var(--neon) 55%, transparent),
+      0 0 32px color-mix(in oklab, var(--neon) 35%, transparent);
+  }
+
+  .neon-flicker {
+    animation: neon-flicker 6s infinite;
+  }
+
+  /* Arcade cabinet corners: two cut corners. */
+  .clip-corner {
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+
+  /* CRT scanlines overlay; put it on an absolutely positioned layer. */
+  .scanlines {
+    background: repeating-linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.035) 0 1px,
+      transparent 1px 3px
+    );
+    pointer-events: none;
+  }
+
+  /* Retro perspective grid (synthwave floor), used in the hero. */
+  .grid-floor {
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--neon) 35%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--neon) 35%, transparent) 1px, transparent 1px);
+    background-size: 48px 48px;
+    transform: perspective(380px) rotateX(62deg);
+    transform-origin: bottom;
+    mask-image: linear-gradient(to top, #000 0%, transparent 85%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(90deg, var(--ink), color-mix(in oklab, var(--accent) 60%, white));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes neon-flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: 0.55; }
+}
+
+/*
+ * Arcade glint (0.48s): the stripes cross left to right in coarse, frame-like steps
+ * (0–62%), a white flash pops (64%) and fades, and the neon snaps on with the flash.
+ */
+@keyframes neon-glint {
+  0% {
+    opacity: 1;
+    background-position: 100% 0;
+    background-color: transparent;
+    animation-timing-function: steps(8, end);
+  }
+  62% {
+    opacity: 1;
+    background-position: 0% 0;
+    background-color: transparent;
+  }
+  64% {
+    background-color: rgb(255 255 255 / 0.55);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    background-position: 0% 0;
+    background-color: transparent;
+  }
+}
+
+@keyframes neon-glint-power {
+  0%, 63% { --neon-strength: 0; }
+  64%, 100% { --neon-strength: 1; }
+}
+
+@keyframes neon-glint-border {
+  0%, 63% { opacity: 0.3; }
+  64%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-flicker,
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle),
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle)::before,
+  :is(.neon-frame--idle:is(:hover, :focus-within), .neon-host:is(:hover, :focus-within) .neon-frame--idle)::after {
+    animation: none;
+  }
+
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

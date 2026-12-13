@@ -1,0 +1,20 @@
+services:
+  web:
+    image: node:24-alpine
+    user: '${WWWUSER:-1000}:${WWWGROUP:-1000}'
+    working_dir: /app
+    command: npm run dev
+    environment:
+      HOME: /tmp
+      NUXT_API_BASE: '${NUXT_API_BASE:-http://laravel.test}'
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+    volumes:
+      - '.:/app'
+    networks:
+      - sail
+
+networks:
+  sail:
+    name: spdb-api_sail
+    external: true
